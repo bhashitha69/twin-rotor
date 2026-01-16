@@ -9,7 +9,6 @@
 
 using sockcanpp::CanDriver;
 using sockcanpp::CanMessage;
-using sockcanpp::exceptions::CanException;
 using namespace std::chrono_literals;
 
 static bool run_cmd(const char* cmd) {

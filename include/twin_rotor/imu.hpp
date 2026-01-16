@@ -10,7 +10,7 @@ struct Vec3 {
 class IMU_My {
 public:
     // iniName is the prefix for RTIMULib.ini settings (RTIMULib2 uses this)
-    explicit IMU_My(const char* iniName = "RTIMULib");
+    explicit IMU_My();
     ~IMU_My();
 
     IMU_My(const IMU_My&) = delete;

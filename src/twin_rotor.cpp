@@ -11,7 +11,7 @@ namespace twin_rotor {
 Twin_Rotor::Twin_Rotor()
     : serial_("/dev/ttyS0", 9600),
       encoder_(serial_),
-      imu_("RTIMULib"),
+      imu_(),
       motor_() {
         encoder_.wait_until_ready();
         auto now = std::chrono::system_clock::now();

@@ -1,73 +1,74 @@
 #include "twin_rotor/imu.hpp"
 
 #include <cstdio>
+#include <cstring>
 #include <new>
 
-// RTIMULib2 headers (only here)
-#include "RTIMULib.h"
+#include "icm20948.h"
+#include "imu_data.h"
 
 namespace twin_rotor {
 
 class IMU_My::Impl {
 public:
-    explicit Impl(const char* iniName)
-        : settings(iniName), imu(nullptr), last{} {}
+    explicit Impl()
+        : imu(), cfg(), d(nullptr) {}
 
-    RTIMUSettings settings;
-    RTIMU* imu;
-    RTIMUData last;
-    bool enabled_mag = true;
+    ICM20948 imu;
+    ICM20948::Config cfg;
+    const IMUData* d;
 };
 
-IMU_My::IMU_My(const char* iniName) : p_(new Impl(iniName)) {}
+IMU_My::IMU_My() : p_(new Impl()) {}
 
 IMU_My::~IMU_My() {
-    // RTIMULib2 createIMU() returns heap object; delete is typical
-    delete p_->imu;
     delete p_;
 }
 
 bool IMU_My::begin(bool enable_accel, bool enable_gyro, bool enable_mag) {
-    p_->imu = RTIMU::createIMU(&p_->settings);
-    if (!p_->imu || p_->imu->IMUType() == RTIMU_TYPE_NULL) {
+    std::strncpy(p_->cfg.mDevice, "/dev/i2c-1", sizeof(p_->cfg.mDevice) - 1);
+    p_->cfg.mDevice[sizeof(p_->cfg.mDevice) - 1] = '\0';
+
+    p_->cfg.mAcc.mEnabled = enable_accel;
+    p_->cfg.mGyro.mEnabled = enable_gyro;
+    p_->cfg.mMagEnabled = enable_mag;
+    p_->cfg.mTemp.mEnabled = false;          // disable temperature sensor (TEMP_DIS set in reset())
+    p_->cfg.mAHRS = ICM20948::NONE;          // NO fusion, NO quaternion, NO angles
+    p_->cfg.mFramerate = 200.0f;
+
+    if (!p_->imu.initialise(p_->cfg)) {
+        std::puts("ICM-20948 init failed");
         return false;
     }
 
-    p_->imu->IMUInit();
-
-    p_->imu->setAccelEnable(enable_accel);
-    p_->imu->setGyroEnable(enable_gyro);
-    p_->imu->setCompassEnable(enable_mag);
-    p_->enabled_mag = enable_mag;
+    std::puts("ICM-20948 OK (RAW accel+gyro only, no fusion)");
 
     return true;
 }
 
 bool IMU_My::read() {
-    if (!p_->imu) return false;
-
-    if (p_->imu->IMURead()) {
-        p_->last = p_->imu->getIMUData();
-        return true;
-    }
-    return false;
+    p_->d = &p_->imu.imuDataGet();
+    return true;
 }
 
 Vec3 IMU_My::accel_g() const {
-    return { (float)p_->last.accel.x(), (float)p_->last.accel.y(), (float)p_->last.accel.z() };
+    if (!p_->d) return {0.0f, 0.0f, 0.0f};
+    return { p_->d->mAcc[0], p_->d->mAcc[1], p_->d->mAcc[2] };
 }
 
 Vec3 IMU_My::gyro_rads() const {
-    return { (float)p_->last.gyro.x(), (float)p_->last.gyro.y(), (float)p_->last.gyro.z() };
+    if (!p_->d) return {0.0f, 0.0f, 0.0f};
+    return { p_->d->mGyro[0], p_->d->mGyro[1], p_->d->mGyro[2] };
 }
 
 Vec3 IMU_My::mag_uT() const {
-    return { (float)p_->last.compass.x(), (float)p_->last.compass.y(), (float)p_->last.compass.z() };
+    if (!p_->d) return {0.0f, 0.0f, 0.0f};
+    return { p_->d->mMag[0], p_->d->mMag[1], p_->d->mMag[2] };
 }
 
 int IMU_My::poll_interval_ms() const {
-    if (!p_->imu) return 10;
-    return p_->imu->IMUGetPollInterval();
+    if (p_->cfg.mFramerate <= 0.0f) return 10;
+    return static_cast<int>(1000.0f / p_->cfg.mFramerate);
 }
 
 } // namespace twin_rotor

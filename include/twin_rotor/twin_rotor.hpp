@@ -9,6 +9,16 @@
 
 namespace twin_rotor {
 
+#ifndef __RUNNING_CODE
+#define __RUNNING_CODE 0x01
+#endif
+#ifndef __ERROR_CODE
+#define __ERROR_CODE 0x02
+#endif
+#ifndef __STANDBY_CODE
+#define __STANDBY_CODE 0x03
+#endif
+
 class Twin_Rotor{
     public:
         explicit Twin_Rotor();

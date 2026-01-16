@@ -11,6 +11,7 @@ class Motor{
     public:
         explicit Motor();
         void stop();
+        void set_speed(float speed_rpm_M0, float speed_rpm_M1);
 
     private:
         // M0 CAN ID
@@ -46,8 +47,6 @@ class Motor{
         void _speedControlM0(std::uint32_t speed);
 
         void _speedControlM1(std::uint32_t speed);
-
-        void set_speed(float speed_rpm_M0, float speed_rpm_M1);
 
         void turnOffM0();
         void turnOffM1();

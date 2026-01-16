@@ -35,6 +35,9 @@ add_executable(twin_rotor_app
 target_include_directories(twin_rotor_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include
   ${CMAKE_CURRENT_SOURCE_DIR}/external/socketcan_wrapper/include
+  ${CMAKE_CURRENT_SOURCE_DIR}/external/ICM20948-linux-i2c-main/src
+  ${CMAKE_CURRENT_SOURCE_DIR}/external/ICM20948-linux-i2c-main/src/ahrs
+  ${CMAKE_CURRENT_SOURCE_DIR}/external/ICM20948-linux-i2c-main/I2C/src
 )
 
 # Warnings (optional but nice)
@@ -81,6 +84,17 @@ endif()
 # SocketCAN wrapper sources
 target_sources(twin_rotor_app PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/external/socketcan_wrapper/src/CanDriver.cpp
+)
+
+# ICM20948 sources
+file(GLOB ICM20948_AHRS_SOURCES
+  ${CMAKE_CURRENT_SOURCE_DIR}/external/ICM20948-linux-i2c-main/src/ahrs/*.cpp
+)
+
+target_sources(twin_rotor_app PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/external/ICM20948-linux-i2c-main/src/icm20948.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/external/ICM20948-linux-i2c-main/I2C/src/i2c.cpp
+  ${ICM20948_AHRS_SOURCES}
 )
 
 # -----------------------------

@@ -3,11 +3,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <chrono>
+#include <cstring>
 #include <thread>
 
 int main(int argc, char** argv) {
     const char* device = "/dev/ttyS0";
     int baud = 9600;
+    bool motor_test = false;
 
     if (argc > 1) {
         device = argv[1];
@@ -15,11 +17,24 @@ int main(int argc, char** argv) {
     if (argc > 2) {
         baud = std::atoi(argv[2]);
     }
+    for (int i = 1; i < argc; ++i) {
+        if (std::strcmp(argv[i], "--motor-test") == 0) {
+            motor_test = true;
+        }
+    }
 
     (void)device;
     (void)baud;
 
     twin_rotor::Twin_Rotor rotor;
+
+    if (motor_test) {
+        std::printf("Motor test: set both motors to 100 RPM for 2 seconds, then stop\n");
+        rotor.motor_.set_speed(200.0f, 200.0f);
+        std::this_thread::sleep_for(std::chrono::seconds(2));
+        rotor.motor_.stop();
+        return 0;
+    }
 
     if (!rotor.imu_.begin(true, true, false)) {
         std::fprintf(stderr, "IMU init failed\n");
